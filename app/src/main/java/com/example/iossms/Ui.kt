@@ -53,10 +53,13 @@ fun IosTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun Root(vm: SmsViewModel, ready: Boolean, onSetup: () -> Unit) {
+fun Root(
+    vm: SmsViewModel, hasPerms: Boolean, isDefault: Boolean,
+    onPerms: () -> Unit, onRole: () -> Unit, onSettings: () -> Unit
+) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
-            !ready -> SetupScreen(onSetup)
+            !(hasPerms && isDefault) -> SetupScreen(hasPerms, isDefault, onPerms, onRole, onSettings)
             vm.openAddress != null -> {
                 BackHandler { vm.close() }
                 ChatScreen(vm)
@@ -67,7 +70,19 @@ fun Root(vm: SmsViewModel, ready: Boolean, onSetup: () -> Unit) {
 }
 
 @Composable
-fun SetupScreen(onSetup: () -> Unit) {
+fun StatusRow(ok: Boolean, label: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (ok) "✓" else "✗", color = if (ok) Color(0xFF34C759) else Red, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(10.dp))
+        Text(label, fontSize = 16.sp)
+    }
+}
+
+@Composable
+fun SetupScreen(
+    hasPerms: Boolean, isDefault: Boolean,
+    onPerms: () -> Unit, onRole: () -> Unit, onSettings: () -> Unit
+) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -78,16 +93,31 @@ fun SetupScreen(onSetup: () -> Unit) {
         Text("پیام‌ها", fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "برای ارسال و دریافت پیامک، این برنامه باید «برنامه پیش‌فرض پیامک» شود.",
+            "برای ارسال و دریافت پیامک، این دو مرحله لازم است:",
             color = Grey, textAlign = TextAlign.Center, fontSize = 16.sp
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
+        StatusRow(hasPerms, "۱) مجوز دسترسی به پیامک")
+        StatusRow(isDefault, "۲) برنامه‌ی پیش‌فرض پیامک")
+        Spacer(Modifier.height(24.dp))
         Button(
-            onClick = onSetup,
+            onClick = { if (!hasPerms) onPerms() else onRole() },
             colors = ButtonDefaults.buttonColors(containerColor = IosBlue, contentColor = Color.White),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(50.dp)
-        ) { Text("ادامه", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+        ) {
+            Text(
+                if (!hasPerms) "اجازه‌ی دسترسی" else "پیش‌فرض کردن برنامه",
+                fontSize = 17.sp, fontWeight = FontWeight.SemiBold
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onSettings) { Text("باز کردن تنظیمات برنامه", color = IosBlue) }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "اگر مجوز یا پیش‌فرض شدن کار نکرد: تنظیمات برنامه ← سه نقطه‌ی بالا ← Allow restricted settings",
+            color = Grey, textAlign = TextAlign.Center, fontSize = 13.sp
+        )
     }
 }
 
